@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ThreatScan Pro Dashboard</title>
+    <style>
+      :root {
+        --bg: #07111d;
+        --panel: #0f1a2b;
+        --panel-2: #121f36;
+        --text: #edf6ff;
+        --muted: #a4b5d3;
+        --danger: #ff5f6d;
+        --warn: #ffb347;
+        --safe: #39d98a;
+        --accent: #5da9ff;
+        --line: rgba(255,255,255,0.08);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #06101d, #0a162a 45%, #0f1b2e);
+        color: var(--text);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 28px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(7, 17, 29, 0.8);
+      }
+      .brand { font-size: 1.2rem; font-weight: 700; }
+      .right-actions { display: flex; align-items: center; gap: 12px; }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(93,169,255,0.12);
+        color: var(--accent);
+        border: 1px solid rgba(93,169,255,0.25);
+      }
+      .logout {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--line);
+        padding: 8px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 26px 18px 50px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: rgba(15,26,43,0.95);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px;
+      }
+      .card h3 { margin: 0 0 12px; font-size: 0.95rem; color: var(--muted); }
+      .big { font-size: 2rem; font-weight: 700; }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 24px;
+      }
+      .upload-box {
+        border: 2px dashed rgba(93,169,255,0.7);
+        border-radius: 16px;
+        padding: 24px;
+        background: rgba(93,169,255,0.06);
+      }
+      input[type="file"] { width: 100%; margin-top: 12px; }
+      button {
+        background: linear-gradient(135deg, var(--accent), #7a86ff);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 18px;
+        cursor: pointer;
+        font-weight: 700;
+        margin-top: 14px;
+      }
+      .result {
+        background: var(--panel-2);
+        border-radius: 12px;
+        padding: 16px;
+        min-height: 180px;
+        margin-top: 18px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      .safe { background: rgba(57,217,138,0.18); color: var(--safe); }
+      .warn { background: rgba(255,179,71,0.15); color: var(--warn); }
+      .danger { background: rgba(255,95,109,0.18); color: var(--danger); }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+      }
+      th, td {
+        border-bottom: 1px solid var(--line);
+        padding: 10px 8px;
+        text-align: left;
+        font-size: 0.92rem;
+      }
+      th { color: var(--muted); font-weight: 600; }
+      .status { font-weight: 700; }
+      .clean { color: var(--safe); }
+      .suspicious { color: var(--warn); }
+      .malicious { color: var(--danger); }
+      .api-status {
+        margin-top: 14px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .url-box {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        background: rgba(255,255,255,0.02);
+        margin-top: 18px;
+      }
+      input[type="text"] {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.08);
+        background: #081522;
+        color: white;
+        margin-top: 10px;
+      }
+      @media (max-width: 920px) {
+        .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="brand">ThreatScan Pro</div>
+      <div class="right-actions">
+        <div class="pill">Live monitoring enabled</div>
+        <a href="/logout"><button class="logout" type="button">Log out</button></a>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="stats">
+        <div class="card">
+          <h3>Total scans</h3>
+          <div class="big" id="totalScans">0</div>
+        </div>
+        <div class="card">
+          <h3>Malicious</h3>
+          <div class="big" id="maliciousCount" style="color: var(--danger);">0</div>
+        </div>
+        <div class="card">
+          <h3>Suspicious</h3>
+          <div class="big" id="suspiciousCount" style="color: var(--warn);">0</div>
+        </div>
+        <div class="card">
+          <h3>Clean</h3>
+          <div class="big" id="cleanCount" style="color: var(--safe);">0</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="upload-box">
+            <strong>Scan files</strong>
+            <form id="scanForm" enctype="multipart/form-data">
+              <input type="file" name="file" id="fileInput" multiple />
+              <button type="submit">Analyze Files</button>
+            </form>
+          </div>
+
+          <div class="result" id="resultBox">
+            <div class="badge warn">Idle</div>
+            <div>Select files to run the scanner.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="url-box">
+            <h3>Check a URL</h3>
+            <form id="urlForm">
+              <input type="text" id="urlInput" placeholder="https://secure-login-update-paypal-verify.com/account" />
+              <button type="submit">Analyze URL</button>
+            </form>
+          </div>
+
+          <h3>Recent scan history</h3>
+          <div id="api-status" class="api-status">Checking status...</div>
+          <table>
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Status</th>
+                <th>Risk</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[character]);
+      }
+
+      async function loadSummary() {
+        const response = await fetch('/history');
+        const data = await response.json();
+        document.getElementById('totalScans').textContent = data.summary.total;
+        document.getElementById('maliciousCount').textContent = data.summary.malicious;
+        document.getElementById('suspiciousCount').textContent = data.summary.suspicious;
+        document.getElementById('cleanCount').textContent = data.summary.clean;
+
+        const rows = data.history || [];
+        const tbody = document.getElementById('historyTable');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="3">No scans yet</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(row => `
+          <tr>
+            <td>${row.filename}</td>
+            <td class="status ${row.status}">${row.status}</td>
+            <td>${row.risk_score}</td>
+          </tr>
+        `).join('');
+      }
+
+      async function loadApiStatus() {
+        const response = await fetch('/health');
+        const data = await response.json();
+        const node = document.getElementById('api-status');
+        node.textContent = data.status === 'ok' ? 'API status: healthy' : 'API status: unavailable';
+      }
+
+      document.getElementById('scanForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fileInput = document.getElementById('fileInput');
+        if (!fileInput.files.length) {
+          document.getElementById('resultBox').innerHTML = '<div class="badge warn">Error</div><div>Please select at least one file.</div>';
+          return;
+        }
+
+        const formData = new FormData();
+        Array.from(fileInput.files).forEach(file => formData.append('file', file));
+
+        document.getElementById('resultBox').innerHTML = '<div class="badge warn">Scanning...</div><div>Analyzing selected files and checking live reputation data...</div>';
+
+        try {
+          const response = await fetch('/scan', { method: 'POST', body: formData });
+          const data = await response.json();
+
+          if (data.batch) {
+            const total = data.summary.total || 0;
+            const malicious = data.summary.malicious || 0;
+            const suspicious = data.summary.suspicious || 0;
+            const clean = data.summary.clean || 0;
+
+            const fileRows = (data.files || []).map(file => `
+              <li>
+                <strong>${file.filename || 'unknown'}</strong> — ${file.status} (${file.risk_score || 0})
+              </li>`).join('');
+
+            document.getElementById('resultBox').innerHTML = `
+              <div class="badge warn">Batch Scan</div>
+              <div><strong>Total files:</strong> ${total}</div>
+              <div><strong>Malicious:</strong> ${malicious} | <strong>Suspicious:</strong> ${suspicious} | <strong>Clean:</strong> ${clean}</div>
+              <ul>${fileRows}</ul>
+            `;
+            await loadSummary();
+            return;
+          }
+
+          let badgeClass = 'warn';
+          let label = 'Suspicious';
+          if (data.status === 'clean') { badgeClass = 'safe'; label = 'Clean'; }
+          if (data.status === 'malicious') { badgeClass = 'danger'; label = 'Malicious'; }
+
+          const vtInfo = data.virustotal ? `
+            <div style="margin-top:12px; line-height:1.7; color: var(--muted);">
+              <strong>VirusTotal</strong><br>
+              Malicious: ${data.virustotal.malicious ?? 0}<br>
+              Suspicious: ${data.virustotal.suspicious ?? 0}<br>
+              Harmless: ${data.virustotal.harmless ?? 0}
+            </div>` : '';
+
+          document.getElementById('resultBox').innerHTML = `
+            <div class="badge ${badgeClass}">${label}</div>
+            <div><strong>Hash:</strong> ${data.hash || 'N/A'}</div>
+            <div><strong>Risk Score:</strong> ${data.risk_score || 'N/A'}</div>
+            <div><strong>File Type:</strong> ${data.extension || 'Unknown'}</div>
+            ${vtInfo}
+            <ul>
+              ${(data.reasons || []).map(reason => `<li>${reason}</li>`).join('')}
+            </ul>
+          `;
+          await loadSummary();
+        } catch (error) {
+          document.getElementById('resultBox').innerHTML = '<div class="badge danger">Error</div><div>Request failed. Please try again.</div>';
+        }
+      });
+
+      document.getElementById('urlForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const url = document.getElementById('urlInput').value.trim();
+        if (!url) {
+          alert('Please enter a URL to analyze.');
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('url', url);
+
+        document.getElementById('resultBox').innerHTML = '<div class="badge warn">Checking URL...</div><div>Evaluating suspicious link patterns and reputation indicators...</div>';
+
+        try {
+          const response = await fetch('/scan_url', { method: 'POST', body: formData });
+          const data = await response.json();
+
+          let badgeClass = 'warn';
+          let label = 'Suspicious';
+          if (data.status === 'clean') { badgeClass = 'safe'; label = 'Clean'; }
+          if (data.status === 'malicious') { badgeClass = 'danger'; label = 'Malicious'; }
+
+          const vt = data.virustotal;
+          const vtInfo = vt ? `
+            <div style="margin-top:12px; line-height:1.7; color: var(--muted);">
+              <strong>VirusTotal:</strong> ${data.api_status === 'connected' ? 'Report available' : data.api_status === 'not_found' ? 'No existing report' : 'Request failed'}<br>
+              ${data.api_status === 'connected' ? `Malicious: ${vt.malicious ?? 0}<br>Suspicious: ${vt.suspicious ?? 0}<br>Harmless: ${vt.harmless ?? 0}<br>Undetected: ${vt.undetected ?? 0}<br>` : ''}
+              ${vt.error ? escapeHtml(vt.error) : ''}
+              ${vt.report_url ? `<a href="${escapeHtml(vt.report_url)}" target="_blank" rel="noopener noreferrer">Open VirusTotal report</a>` : ''}
+            </div>` : `<div style="margin-top:12px; color: var(--muted);">VirusTotal URL reputation is not configured.</div>`;
+
+          document.getElementById('resultBox').innerHTML = `
+            <div class="badge ${badgeClass}">${label}</div>
+            <div><strong>URL:</strong> ${escapeHtml(data.url || 'N/A')}</div>
+            <div><strong>Risk Score:</strong> ${data.risk_score || 'N/A'}</div>
+            <div><strong>Host:</strong> ${escapeHtml(data.hostname || 'Unknown')}</div>
+            ${vtInfo}
+            <ul>
+              ${(data.reasons || []).map(reason => `<li>${escapeHtml(reason)}</li>`).join('')}
+            </ul>
+          `;
+          await loadSummary();
+        } catch (error) {
+          document.getElementById('resultBox').innerHTML = '<div class="badge danger">Error</div><div>URL analysis failed. Please try again.</div>';
+        }
+      });
+
+      loadSummary();
+      loadApiStatus();
+    </script>
+  </body>
+</html>

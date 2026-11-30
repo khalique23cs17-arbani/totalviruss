@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ThreatScan Pro</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #121b2d;
+        --panel-2: #1b2942;
+        --text: #eaf2ff;
+        --muted: #9db0d1;
+        --danger: #ff5f6d;
+        --warn: #ffb347;
+        --safe: #39d98a;
+        --accent: #5da9ff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #08111f, #101d34);
+        color: var(--text);
+      }
+      .container { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+      .hero {
+        background: rgba(18, 27, 45, 0.9);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 18px;
+        padding: 32px;
+        margin-bottom: 24px;
+      }
+      h1 { margin: 0 0 10px; }
+      .sub { color: var(--muted); }
+      .grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; }
+      .panel {
+        background: var(--panel);
+        border-radius: 18px;
+        border: 1px solid rgba(255,255,255,0.08);
+        padding: 24px;
+      }
+      .upload-box {
+        border: 2px dashed rgba(93,169,255,0.7);
+        border-radius: 16px;
+        padding: 30px 20px;
+        text-align: center;
+        background: rgba(93,169,255,0.06);
+      }
+      input[type="file"] { margin-top: 16px; display: block; width: 100%; }
+      button {
+        background: linear-gradient(135deg, var(--accent), #7f8cff);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 20px;
+        cursor: pointer;
+        font-weight: 700;
+        margin-top: 16px;
+      }
+      .result {
+        background: var(--panel-2);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+        min-height: 120px;
+      }
+      .status-card {
+        background: rgba(255,255,255,0.03);
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 12px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      .safe { background: rgba(57,217,138,0.15); color: var(--safe); }
+      .warn { background: rgba(255,179,71,0.15); color: var(--warn); }
+      .danger { background: rgba(255,95,109,0.15); color: var(--danger); }
+      ul { padding-left: 20px; color: var(--muted); }
+      .muted { color: var(--muted); }
+      a { color: var(--accent); }
+      @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="hero">
+        <h1>ThreatScan Pro</h1>
+        <div class="sub">Professional file and malware analysis dashboard with local heuristics plus VirusTotal live API checks.</div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <form id="scanForm" enctype="multipart/form-data">
+            <div class="upload-box">
+              <strong>Choose file to scan</strong>
+              <input type="file" name="file" id="fileInput" accept=".exe,.dll,.scr,.bat,.cmd,.js,.vbs,.ps1,.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp,.txt" />
+            </div>
+            <button type="submit">Analyze File</button>
+          </form>
+
+          <div class="result" id="resultBox">
+            <div class="badge warn">Waiting</div>
+            <div>Upload a file to begin analysis.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Threat checks</h3>
+          <ul>
+            <li>Suspicious file extensions</li>
+            <li>PE or executable headers</li>
+            <li>Known malicious keyword patterns</li>
+            <li>Large payload and staged-file risk</li>
+            <li>Hash-based file identification</li>
+          </ul>
+          <h3>VirusTotal integration</h3>
+          <ul>
+            <li>Set a valid VT API key in the environment to enable live checks.</li>
+            <li>When configured, results are merged with the local risk engine.</li>
+            <li>Use this dashboard for internal security review and triage workflows.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('scanForm');
+      const resultBox = document.getElementById('resultBox');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fileInput = document.getElementById('fileInput');
+        if (!fileInput.files.length) {
+          resultBox.innerHTML = '<div class="badge warn">Error</div><div>Please select a file.</div>';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        resultBox.innerHTML = '<div class="badge warn">Scanning...</div><div>Analyzing file and checking live reputation data...</div>';
+
+        try {
+          const response = await fetch('/scan', {
+            method: 'POST',
+            body: formData
+          });
+          const data = await response.json();
+
+          let badgeClass = 'warn';
+          let label = 'Suspicious';
+          if (data.status === 'clean') { badgeClass = 'safe'; label = 'Clean'; }
+          if (data.status === 'malicious') { badgeClass = 'danger'; label = 'Malicious'; }
+
+          const vtInfo = data.virustotal ? `
+            <div class="status-card">
+              <strong>VirusTotal</strong><br>
+              Malicious: ${data.virustotal.malicious ?? 0}<br>
+              Suspicious: ${data.virustotal.suspicious ?? 0}<br>
+              Harmless: ${data.virustotal.harmless ?? 0}<br>
+              ${data.virustotal.report_url ? `<a href="${data.virustotal.report_url}" target="_blank">Open VirusTotal report</a>` : ''}
+            </div>` : '';
+
+          const apiNote = data.api_status === 'not_configured'
+            ? '<div class="status-card"><span class="muted">VirusTotal API key is not configured. Showing heuristic findings only.</span></div>'
+            : (data.api_status === 'error' ? '<div class="status-card"><span class="muted">VirusTotal API returned an error. The local scan result is still shown.</span></div>' : '<div class="status-card"><span class="muted">Live VirusTotal API connection is active.</span></div>');
+
+          resultBox.innerHTML = `
+            <div class="badge ${badgeClass}">${label}</div>
+            <div><strong>Hash:</strong> ${data.hash || 'N/A'}</div>
+            <div><strong>Risk Score:</strong> ${data.risk_score || 'N/A'}</div>
+            <div><strong>File Type:</strong> ${data.extension || 'Unknown'}</div>
+            ${apiNote}
+            ${vtInfo}
+            <ul>
+              ${(data.reasons || []).map(reason => `<li>${reason}</li>`).join('')}
+            </ul>
+          `;
+        } catch (error) {
+          resultBox.innerHTML = '<div class="badge danger">Error</div><div>Request failed. Please try again.</div>';
+        }
+      });
+    </script>
+  </body>
+</html>
